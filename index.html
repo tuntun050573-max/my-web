@@ -1,273 +1,128 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trợ lý danh mục cổ phiếu</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StockFolio Wealth Advisory</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f3f6f9;--card:#fff;--ink:#14263d;--line:#cfd9e4;--main:#0b6e75;--up:#16794c;--down:#b3342f}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a29;--card:#182638;--ink:#e6edf5;--line:#34475f;--main:#52bfc4;--up:#5fce97;--down:#ff8a80}}
+:root{color-scheme:light;--navy:#0F172A;--indigo:#1E3A8A;--teal:#0D9488;--red:#DC2626;--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--line:#E2E8F0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0F172A;--card:#1B2640;--ink:#F1F5F9;--line:#334155;--red:#F87171;--teal:#2DD4BF}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
-main,header{max-width:900px;margin:auto;padding:12px 16px}
-nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
-button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
-button{cursor:pointer}
-nav button.on{background:var(--main);color:var(--bg);border-color:var(--main)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.box{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-td:first-child,th:first-child{text-align:left}
-.up{color:var(--up)}.down{color:var(--down)}
-section{display:none}section.on{display:block}
-svg{max-width:420px;width:100%;display:block;margin:auto}
+body{margin:0;background:var(--navy);color:var(--ink);font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.stage{width:min(100%,1440px);min-height:max(100vh,56.25vw);margin:auto;background:var(--bg);position:relative;overflow:hidden;padding:24px 6% 40px}
+@media(min-width:1440px){.stage{min-height:max(100vh,810px)}}
+.shape{position:absolute;pointer-events:none;background:var(--indigo);opacity:.12;transition:all .8s cubic-bezier(.7,0,.2,1)}
+header,nav,main{position:relative}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+header b{font-size:18px;font-weight:800}
+nav,.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+button{cursor:pointer}button.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
+h1{font-size:clamp(24px,3.4vw,42px);line-height:1.2;margin:8px 0 20px;font-weight:800;view-transition-name:title;width:fit-content}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+.kpi strong{display:block;font-size:clamp(20px,2.3vw,30px)}
+.k0{view-transition-name:k0}.k1{view-transition-name:k1}.k2{view-transition-name:k2}.k3{view-transition-name:k3}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.up{color:var(--teal);font-weight:600}.down{color:var(--red);font-weight:600}
+svg{width:100%;height:auto;display:block}
+td input{width:100px;padding:3px 8px;text-align:right}
+::view-transition-group(*){animation-duration:.7s;animation-timing-function:cubic-bezier(.7,0,.2,1)}
+@media(max-width:800px){.c3{grid-column:span 6}.c4,.c8{grid-column:span 12}}
+@media(prefers-reduced-motion:reduce){.shape{transition:none}}
 </style>
 </head>
 <body>
-<header>
-<h1>Trợ lý danh mục cổ phiếu</h1>
-<p>Bản mô phỏng cho môn học. Giá là dữ liệu giả, không phải khuyến nghị đầu tư.</p>
-<nav>
-<button data-t="s1" class="on">Giao dịch</button><button data-t="s2">Danh mục</button><button data-t="s3">Rủi ro</button><button data-t="s4">Phân bổ vốn</button>
-</nav>
-</header>
-<main>
-
-<section id="s1" class="on">
-<form id="form" class="row">
-<input type="date" id="ngay" required value="2026-12-01" aria-label="Ngày">
-<input id="ma" list="goiy" placeholder="Mã (gõ F, H...)" required autocomplete="off" aria-label="Mã cổ phiếu"><datalist id="goiy"></datalist>
-<select id="loai" aria-label="Loại lệnh"><option value="mua">Mua</option><option value="ban">Bán</option></select>
-<input type="number" id="sl" min="1" step="1" placeholder="Số lượng" required>
-<input type="number" id="gia" min="1" placeholder="Giá (đồng)" required>
-<button>Thêm lệnh</button><button type="button" id="undo">Hoàn tác</button>
-</form>
-<p id="loi" class="down" role="alert"></p>
-<div class="row">Từ <input type="date" id="tu" aria-label="Từ ngày"> đến <input type="date" id="den" aria-label="Đến ngày"></div>
-<p id="dongtien"></p>
-<div class="box"><table id="ls"></table></div>
-<div class="row"><button id="xuat">Lưu ra file</button><label>Mở file đã lưu <input type="file" id="nhap" accept=".json"></label></div>
-</section>
-
-<section id="s2">
-<p id="tong"></p>
-<div class="box"><table id="dm"></table></div>
-<p id="top"></p>
-</section>
-
-<section id="s3">
-<p>Hai mã được nối khi hệ số tương quan lớn hơn 0,6 (chỉ xét mã đang giữ).</p>
-<div class="box"><svg id="dothi" viewBox="0 0 400 320"></svg></div>
-<div id="canhbao"></div>
-</section>
-
-<section id="s4">
-<div class="row"><input type="number" id="von" value="50000000" step="1000000" aria-label="Số vốn">
-<select id="tran" aria-label="Mức chịu rủi ro"><option value="0.25">Thận trọng (tối đa 25%/mã)</option><option value="0.4" selected>Cân bằng (40%/mã)</option><option value="0.6">Mạo hiểm (60%/mã)</option></select></div>
-<div class="box"><table id="pb"></table></div>
-<p id="du"></p>
-</section>
-</main>
-
+<div class="stage">
+<div class="shape" id="shape"></div>
+<header><b>StockFolio Wealth Advisory</b>
+<span><input id="tim" list="goiy" placeholder="Tìm khách hàng hoặc mã CP" aria-label="Tìm kiếm"><datalist id="goiy"></datalist> <button id="full">Trình chiếu</button></span></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
 <script>
+const {P,K}={"P": {"FPT": {"ten": "CTCP FPT", "nganh": "Công nghệ", "gia": [64000, 81000, 112000, 126000, 138000]}, "VCB": {"ten": "Ngân hàng TMCP Ngoại thương VN", "nganh": "Ngân hàng", "gia": [68000, 76000, 85000, 89000, 92000]}, "HPG": {"ten": "CTCP Tập đoàn Hòa Phát", "nganh": "Thép & Vật liệu", "gia": [18000, 24000, 26500, 25000, 28500]}, "MWG": {"ten": "CTCP Đầu tư Thế Giới Di Động", "nganh": "Bán lẻ", "gia": [43000, 39000, 56000, 61000, 64000]}, "VNM": {"ten": "CTCP Sữa Việt Nam", "nganh": "Tiêu dùng", "gia": [76000, 68000, 65000, 66000, 67000]}, "TCB": {"ten": "Ngân hàng TMCP Kỹ thương VN", "nganh": "Ngân hàng", "gia": [15500, 18000, 22000, 23500, 24500]}, "SSI": {"ten": "CTCP Chứng khoán SSI", "nganh": "Chứng khoán", "gia": [16000, 23000, 25500, 24500, 27000]}, "REE": {"ten": "CTCP Cơ Điện Lạnh", "nganh": "Năng lượng & Hạ tầng", "gia": [52000, 55000, 61000, 64500, 68000]}, "GAS": {"ten": "Tổng Công ty Khí Việt Nam", "nganh": "Dầu khí & Tiện ích", "gia": [82000, 75000, 73000, 72500, 74000]}, "MSN": {"ten": "CTCP Tập đoàn Masan", "nganh": "Tiêu dùng & Bán lẻ", "gia": [78000, 64000, 68000, 70000, 72000]}}, "K": [{"ma": "KH01", "ten": "Nguyễn Minh Anh", "nam": 2022, "kv": "Cân bằng", "dm": [["FPT", 1200, 78000], ["VCB", 1500, 74000], ["HPG", 3000, 22000], ["VNM", 1000, 72000]]}, {"ma": "KH02", "ten": "Trần Hoàng Nam", "nam": 2022, "kv": "Tăng trưởng", "dm": [["FPT", 2000, 82000], ["MWG", 2500, 46000], ["SSI", 4000, 21000], ["TCB", 3500, 19500]]}, {"ma": "KH03", "ten": "Lê Thị Thu Hà", "nam": 2022, "kv": "Cổ tức / Phòng thủ", "dm": [["REE", 2200, 54000], ["GAS", 1500, 78000], ["VCB", 1800, 76000]]}, {"ma": "KH04", "ten": "Phạm Quốc Bảo", "nam": 2022, "kv": "Tăng trưởng", "dm": [["FPT", 1800, 85000], ["HPG", 5000, 21500], ["MSN", 1600, 69000]]}, {"ma": "KH05", "ten": "Võ Ngọc Khánh Linh", "nam": 2022, "kv": "Cân bằng", "dm": [["TCB", 4500, 18800], ["MWG", 2000, 48000], ["REE", 1500, 56000]]}, {"ma": "KH06", "ten": "Đặng Tuấn Kiệt", "nam": 2022, "kv": "Cổ tức / Phòng thủ", "dm": [["VNM", 2500, 71000], ["GAS", 1800, 76000], ["VCB", 1200, 75000]]}]};
+const NAM=[2022,2023,2024,2025,2026],MAU=['#1E3A8A','#0D9488','#DC2626','#D97706','#7C3AED','#0284C7'];
 const $=id=>document.getElementById(id);
-const tien=x=>Math.round(x).toLocaleString('vi-VN');
-const mau=x=>`<span class="${x<0?'down':'up'}">${x>0?'+':''}${tien(x)}</span>`;
+const so=x=>Math.round(x).toLocaleString('vi-VN');
+const ty=x=>(x/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ đ';
+const pt=x=>(x*100).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
+const dau=(x,f=so)=>`<span class="${x<0?'down':'up'}">${x>0?'+':''}${f(x)}</span>`;
 
-// ===== Dữ liệu giả =====
-// [giá hiện tại, nhóm biến động, xu hướng mỗi ngày]
-const CP={FPT:[115000,0,.003],CMG:[48000,0,.002],HPG:[22000,1,-.001],HSG:[18000,1,.0005],VCB:[66000,2,.0015],MBB:[24000,2,.001],TCB:[35000,2,.0008]};
-let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647-.5;
-const nhom=[0,1,2].map(()=>Array.from({length:120},()=>rnd()*.04));
-const LS={},GIA={};
-for(const m in CP){
-  const [cuoi,g,xh]=CP[m];
-  LS[m]=nhom[g].map(f=>f+rnd()*.015+xh);
-  GIA[m]=cuoi;
-}
-
-// ===== Trie: gợi ý mã =====
+// Hash Table: tra cứu O(1) trung bình
+const CP=new Map(Object.entries(P)),KH=new Map(K.map(k=>[k.ma,k]));
+// Trie: tìm theo tiền tố
 const trie={};
-for(const m in CP){let n=trie;for(const c of m)n=n[c]??={};n.end=m}
-function goiY(p){
-  let n=trie;for(const c of p){n=n[c];if(!n)return[]}
-  const kq=[],duyet=x=>{for(const k in x)k==='end'?kq.push(x[k]):duyet(x[k])};
-  duyet(n);return kq;
+function them(tu,v){let n=trie;for(const c of tu.toLowerCase()){n=n[c]??={};(n.ds??=new Set()).add(v)}}
+K.forEach(k=>{const v=k.ma+' '+k.ten;them(k.ma,v);k.ten.split(' ').forEach((_,i,a)=>them(a.slice(i).join(' '),v))});
+CP.forEach((_,m)=>them(m,m));
+const tim=s=>{let n=trie;for(const c of s.toLowerCase()){n=n[c];if(!n)return[]}return[...n.ds??[]]};
+
+// Mảng danh mục riêng của từng khách hàng
+function hoSo(k){
+  const dm=k.dm.map(([m,sl,gv])=>{const gia=CP.get(m).gia[4];return{m,sl,gv,gia,von:sl*gv,gt:sl*gia,lai:sl*(gia-gv)}});
+  const von=dm.reduce((s,x)=>s+x.von,0),gt=dm.reduce((s,x)=>s+x.gt,0);
+  dm.forEach(x=>x.tt=x.gt/gt);
+  return{...k,dm,von,gt,lai:gt-von,ts:(gt-von)/von};
 }
+// Chuỗi thời gian NAV = số lượng hiện tại x giá từng năm
+const nav=k=>NAM.map((_,i)=>k.dm.reduce((s,[m,sl])=>s+sl*CP.get(m).gia[i],0));
+// Prefix Sum của mức thay đổi theo năm: hỏi một khoảng trong O(1)
+const tongDon=a=>a.reduce((p,x,i)=>(i&&p.push(p[i-1]+x-a[i-1]),p),[0]);
+function sutGiam(a){let dinh=a[0],md=0;for(const x of a){dinh=Math.max(dinh,x);md=Math.min(md,x/dinh-1)}return md}
 
-// ===== Giao dịch + Stack hoàn tác =====
-let GD=[
- {ngay:'2026-10-05',ma:'FPT',loai:'mua',sl:100,gia:100000},
- {ngay:'2026-10-12',ma:'HPG',loai:'mua',sl:300,gia:25000},
- {ngay:'2026-10-20',ma:'FPT',loai:'mua',sl:100,gia:110000},
- {ngay:'2026-11-02',ma:'VCB',loai:'mua',sl:100,gia:60000},
- {ngay:'2026-11-10',ma:'FPT',loai:'ban',sl:150,gia:120000}];
-const nganXep=[];
-const theoNgay=ds=>[...ds].sort((a,b)=>a.ngay.localeCompare(b.ngay));
+const bang=(h,r)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(d=>`<tr>${d.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const kpi=ds=>ds.map(([t,v],i)=>`<div class="card kpi c3 k${i}">${t}<strong>${v}</strong></div>`).join('');
 
-// ===== Hash Table (Map) + Queue các lô: bán lô cũ trước =====
-function tinh(ds){
-  const bang=new Map();let chot=0;
-  for(const g of theoNgay(ds)){
-    if(!bang.has(g.ma))bang.set(g.ma,[]);
-    const q=bang.get(g.ma);
-    if(g.loai==='mua'){q.push({sl:g.sl,gia:g.gia});continue}
-    let con=g.sl;
-    while(con>0){
-      if(!q.length)throw Error(`Không đủ ${g.ma} để bán ngày ${g.ngay}`);
-      const b=Math.min(con,q[0].sl);
-      chot+=b*(g.gia-q[0].gia);q[0].sl-=b;con-=b;
-      if(!q[0].sl)q.shift();
-    }
-  }
-  const giu=[];
-  for(const [ma,q] of bang){
-    const sl=q.reduce((s,l)=>s+l.sl,0);if(!sl)continue;
-    const von=q.reduce((s,l)=>s+l.sl*l.gia,0);
-    giu.push({ma,sl,gv:von/sl,gt:sl*GIA[ma],lai:sl*GIA[ma]-von,pt:(sl*GIA[ma]-von)/von});
-  }
-  return {giu,chot};
+let man=0,chon='KH01',soNam=5;
+const TEN=['Tổng quan khách hàng','Hồ sơ danh mục','Biến động 5 năm','Thị trường 10 mã'];
+const VE=[
+()=>{const a=K.map(hoSo),von=a.reduce((s,x)=>s+x.von,0),gt=a.reduce((s,x)=>s+x.gt,0);
+return kpi([['Tổng giá vốn',ty(von)],['Giá trị 2026',ty(gt)],['Lãi ròng',dau(gt-von,x=>(x/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' triệu đ')],['Tỷ suất sinh lời',dau((gt-von)/von,pt)]])+
+`<div class="card c12">${bang(['Mã KH','Khách hàng','Khẩu vị','Số mã','Giá vốn','Giá trị 2026','Lãi/lỗ','Tỷ suất','Đánh giá',''],
+a.map(k=>[k.ma,k.ten,k.kv,k.dm.length,so(k.von),so(k.gt),dau(k.lai),dau(k.ts,pt),k.ts>=.25?'Tăng trưởng tốt':k.ts>=0?'Sinh lời ổn định':'Cần cơ cấu lại',`<button data-kh="${k.ma}">Xem hồ sơ</button>`]))}</div>`},
+()=>{const k=hoSo(KH.get(chon));let g=25;
+const tron=k.dm.map((x,i)=>{const s=`<circle r="15.915" cx="21" cy="21" fill="none" stroke="${MAU[i]}" stroke-width="7" stroke-dasharray="${x.tt*100} ${100-x.tt*100}" stroke-dashoffset="${g}"/>`;g-=x.tt*100;return s}).join('');
+const cb=k.dm.filter(x=>x.tt>.4).map(x=>`<p class="down">Cảnh báo: ${x.m} chiếm ${pt(x.tt)}, vượt ngưỡng 40%.</p>`).join('')||'<p class="up">Không mã nào vượt 40% danh mục.</p>';
+return `<div class="tabs c12">${K.map(x=>`<button data-kh="${x.ma}" class="${x.ma===chon?'on':''}">${x.ma} ${x.ten}</button>`).join('')}</div>`+
+kpi([['Giá vốn',ty(k.von)],['Giá trị 2026',ty(k.gt)],['Lãi/lỗ',dau(k.lai)],['Tỷ suất',dau(k.ts,pt)]])+
+`<div class="card c4"><b>Phân bổ tỷ trọng</b><svg viewBox="0 0 42 42" style="max-width:240px;margin:auto">${tron}</svg>${k.dm.map((x,i)=>`<span style="color:${MAU[i]}">●</span> ${x.m} ${pt(x.tt)}&emsp;`).join('')}${cb}</div>
+<div class="card c8"><b>${k.ten}: ${k.kv}, tham gia ${k.nam}</b>${bang(['Mã','Ngành','Số lượng','Giá vốn TB','Giá 2026','Giá trị','Lãi/lỗ'],k.dm.map(x=>[x.m,CP.get(x.m).nganh,so(x.sl),so(x.gv),so(x.gia),so(x.gt),dau(x.lai)]))}</div>`},
+()=>{const dau0=5-(soNam===1?2:soNam),ds=K.map(k=>({k,a:nav(k).slice(dau0)})),max=Math.max(...ds.flatMap(d=>d.a)),n=5-dau0;
+const X=i=>60+i*720/(n-1),Y=v=>290-v/max*260;
+const luoi=[0,.25,.5,.75,1].map(t=>`<line x1="60" x2="780" y1="${Y(max*t)}" y2="${Y(max*t)}" stroke="var(--line)"/><text x="52" y="${Y(max*t)+4}" text-anchor="end" font-size="11" fill="var(--ink)">${(max*t/1e6).toFixed(0)}tr</text>`).join('');
+const duong=ds.map((d,j)=>`<polyline fill="none" stroke="${MAU[j]}" stroke-width="3" points="${d.a.map((v,i)=>X(i)+','+Y(v))}"><title>${d.k.ten}</title></polyline>`).join('');
+return `<div class="tabs c12">${[5,3,1].map(y=>`<button data-nam="${y}" class="${y===soNam?'on':''}">${y} năm</button>`).join('')}</div>
+<div class="card c12"><svg viewBox="0 0 800 315" style="max-height:340px">${luoi}${NAM.slice(dau0).map((y,i)=>`<text x="${X(i)}" y="310" text-anchor="middle" font-size="12" fill="var(--ink)">${y}</text>`).join('')}${duong}</svg>${K.map((k,j)=>`<span style="color:${MAU[j]}">●</span> ${k.ten}&emsp;`).join('')}</div>
+<div class="card c12">${bang(['Mã KH','Khách hàng',...NAM.slice(dau0).map(y=>'NAV '+y),'Tăng trưởng','Max Drawdown'],ds.map(d=>{const p=tongDon(d.a);return[d.k.ma,d.k.ten,...d.a.map(so),dau(p[n-1]/d.a[0],pt),dau(sutGiam(d.a),pt)]}))}
+<small>NAV quá khứ là giả định khách giữ đúng số cổ phiếu hiện tại.</small></div>`},
+()=>`<div class="card c12">${bang(['Mã','Công ty','Ngành',...NAM,'Tăng 5 năm'],[...CP].map(([m,c])=>[m,c.ten,c.nganh,...c.gia.slice(0,4).map(so),`<input type="number" min="1" data-gia="${m}" value="${c.gia[4]}" aria-label="Giá 2026 ${m}">`,dau(c.gia[4]/c.gia[0]-1,pt)]))}<small>Sửa giá 2026 để cả 4 màn hình tính lại.</small></div>`];
+
+// Vị trí hình nền đổi theo màn hình, tạo cảm giác Morph
+const HINH=[['68%','-12%','520px','520px','50%'],['-8%','55%','420px','420px','30%'],['45%','70%','900px','240px','120px'],['80%','20%','260px','900px','40px']];
+function ve(){
+  const [l,t,w,h,r]=HINH[man];Object.assign($('shape').style,{left:l,top:t,width:w,height:h,borderRadius:r});
+  $('nav').innerHTML=TEN.map((x,i)=>`<button data-man="${i}" class="${i===man?'on':''}">${x}</button>`).join('');
+  $('main').innerHTML=`<h1>${man===1?'Danh mục của '+KH.get(chon).ten:TEN[man]}</h1><div class="grid">${VE[man]()}</div>`;
 }
-
-// ===== Tìm kiếm nhị phân + Fenwick Tree =====
-function canDuoi(a,x,f){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;f(a[m].ngay,x)?l=m+1:r=m}return l}
-function fenwick(arr){
-  const t=Array(arr.length+1).fill(0);
-  arr.forEach((v,i)=>{for(let j=i+1;j<t.length;j+=j&-j)t[j]+=v});
-  return n=>{let s=0;for(;n>0;n-=n&-n)s+=t[n];return s};
-}
-
-// ===== QuickSort và Max Heap =====
-function quickSort(a,key){
-  if(a.length<2)return a;
-  const [p,...r]=a;
-  return [...quickSort(r.filter(x=>x[key]>p[key]),key),p,...quickSort(r.filter(x=>x[key]<=p[key]),key)];
-}
-function topK(a,k,diem){
-  const h=[...a],n=()=>h.length;
-  const xuong=i=>{for(;;){let m=i;for(const c of[2*i+1,2*i+2])if(c<n()&&diem(h[c])>diem(h[m]))m=c;if(m===i)return;[h[i],h[m]]=[h[m],h[i]];i=m}};
-  for(let i=(n()>>1)-1;i>=0;i--)xuong(i);
-  const kq=[];
-  while(kq.length<k&&n()){kq.push(h[0]);const c=h.pop();if(n()){h[0]=c;xuong(0)}}
-  return kq;
-}
-
-// ===== Thống kê, đồ thị, BFS =====
-const tb=a=>a.reduce((s,x)=>s+x,0)/a.length;
-const lech=a=>Math.sqrt(tb(a.map(x=>(x-tb(a))**2)));
-const tuongQuan=(a,b)=>tb(a.map((x,i)=>(x-tb(a))*(b[i]-tb(b))))/(lech(a)*lech(b));
-function cumBFS(dinh,ke){
-  const tham=new Set(),cum=[];
-  for(const s of dinh){
-    if(tham.has(s))continue;
-    const q=[s];tham.add(s);
-    for(let i=0;i<q.length;i++)for(const v of ke[q[i]])if(!tham.has(v)){tham.add(v);q.push(v)}
-    cum.push(q);
-  }
-  return cum;
-}
-
-// ===== Tham lam: điểm cao mua trước, theo lô 100 =====
-function phanBo(von,tran){
-  const ds=Object.keys(CP).map(ma=>({ma,diem:tb(LS[ma])/lech(LS[ma])}));
-  let du=von;const kq=[];
-  for(const c of quickSort(ds,'diem')){
-    if(c.diem<=0)continue;
-    const sl=Math.floor(Math.min(du,von*tran)/(GIA[c.ma]*100))*100;
-    if(sl){kq.push({...c,sl,tien:sl*GIA[c.ma]});du-=sl*GIA[c.ma]}
-  }
-  return {kq,du};
-}
-
-// ===== Hiển thị =====
-const bang=(dau,hang)=>`<tr>${dau.map(x=>`<th>${x}</th>`).join('')}</tr>`+(hang.map(h=>`<tr>${h.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${dau.length}">Chưa có dữ liệu</td></tr>`);
-
-function veLichSu(){
-  const ds=theoNgay(GD),tu=$('tu').value,den=$('den').value;
-  const l=tu?canDuoi(ds,tu,(a,x)=>a<x):0;
-  const r=Math.max(l,den?canDuoi(ds,den,(a,x)=>a<=x):ds.length);
-  const tong=fenwick(ds.map(g=>(g.loai==='mua'?-1:1)*g.sl*g.gia));
-  $('dongtien').innerHTML=`Dòng tiền trong khoảng (bán trừ mua): ${mau(tong(r)-tong(l))} đồng`;
-  $('ls').innerHTML=bang(['Ngày','Mã','Lệnh','Số lượng','Giá'],ds.slice(l,r).map(g=>[g.ngay,g.ma,g.loai==='mua'?'Mua':'Bán',tien(g.sl),tien(g.gia)]));
-}
-
-function veDanhMuc(giu,chot){
-  const tong=giu.reduce((s,c)=>s+c.gt,0);
-  $('tong').innerHTML=`Giá trị: <b>${tien(tong)}</b> đồng. Lãi đã chốt: ${mau(chot)}. Tạm tính: ${mau(giu.reduce((s,c)=>s+c.lai,0))} (chưa tính phí, thuế)`;
-  $('dm').innerHTML=bang(['Mã','Còn giữ','Giá vốn','Giá hiện tại','Lãi/lỗ','%','Tỷ trọng'],
-    quickSort(giu,'lai').map(c=>[c.ma,tien(c.sl),tien(c.gv),tien(GIA[c.ma]),mau(c.lai),(c.pt*100).toFixed(1)+'%',(c.gt/tong*100).toFixed(1)+'%']));
-  const ten=(a)=>a.map(c=>`${c.ma} (${(c.pt*100).toFixed(1)}%)`).join(', ')||'không có';
-  $('top').innerHTML=`Top lãi: ${ten(topK(giu.filter(c=>c.lai>0),5,c=>c.lai))}<br>Top lỗ: ${ten(topK(giu.filter(c=>c.lai<0),5,c=>-c.lai))}`;
-}
-
-function veRuiRo(giu){
-  const dinh=giu.map(c=>c.ma),ke=Object.fromEntries(dinh.map(m=>[m,[]]));
-  const vt=Object.fromEntries(dinh.map((m,i)=>{const g=2*Math.PI*i/dinh.length;return[m,[200+120*Math.cos(g),160+120*Math.sin(g)]]}));
-  let svg='';
-  dinh.forEach((a,i)=>dinh.slice(i+1).forEach(b=>{
-    const r=tuongQuan(LS[a],LS[b]);if(r<=.6)return;
-    ke[a].push(b);ke[b].push(a);
-    const [x1,y1]=vt[a],[x2,y2]=vt[b];
-    svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--down)" stroke-width="3"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2}" fill="var(--ink)">${r.toFixed(2)}</text>`;
-  }));
-  for(const m of dinh){const [x,y]=vt[m];svg+=`<circle cx="${x}" cy="${y}" r="28" fill="var(--card)" stroke="var(--main)" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="var(--ink)">${m}</text>`}
-  $('dothi').innerHTML=svg;
-  const tong=giu.reduce((s,c)=>s+c.gt,0),cb=[];
-  for(const cum of cumBFS(dinh,ke)){
-    const tl=giu.filter(c=>cum.includes(c.ma)).reduce((s,c)=>s+c.gt,0)/tong;
-    if(cum.length>1&&tl>.5)cb.push(`Nhóm ${cum.join(', ')} chiếm ${(tl*100).toFixed(0)}% vốn và hay biến động cùng nhau.`);
-  }
-  for(const c of giu){
-    if(c.gt/tong>.4)cb.push(`${c.ma} chiếm hơn 40% danh mục.`);
-    if(c.pt<-.1)cb.push(`${c.ma} đang lỗ quá 10%.`);
-  }
-  $('canhbao').innerHTML=cb.map(x=>`<p class="down">${x}</p>`).join('')||'<p>Chưa phát hiện cảnh báo.</p>';
-}
-
-function vePhanBo(){
-  const {kq,du}=phanBo(Math.max(0,+$('von').value),+$('tran').value);
-  $('pb').innerHTML=bang(['Mã','Điểm','Số lượng','Số tiền (đồng)'],kq.map(c=>[c.ma,c.diem.toFixed(2),tien(c.sl),tien(c.tien)]));
-  $('du').textContent=`Vốn còn dư: ${tien(du)} đồng`;
-}
-
-function veTatCa(){const {giu,chot}=tinh(GD);veLichSu();veDanhMuc(giu,chot);veRuiRo(giu);vePhanBo()}
-
-// ===== Sự kiện =====
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');$(b.dataset.t).classList.add('on');
+const morph=()=>document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(ve):ve();
+document.addEventListener('click',e=>{
+  const d=e.target.closest('button')?.dataset;if(!d)return;
+  if(d.man)man=+d.man;else if(d.kh){chon=d.kh;man=1}else if(d.nam)soNam=+d.nam;else return;
+  morph();
 });
-$('ma').oninput=e=>$('goiy').innerHTML=goiY(e.target.value.toUpperCase()).map(m=>`<option value="${m}">`).join('');
-$('form').onsubmit=e=>{
-  e.preventDefault();$('loi').textContent='';
-  const g={ngay:$('ngay').value,ma:$('ma').value.trim().toUpperCase(),loai:$('loai').value,sl:+$('sl').value,gia:+$('gia').value};
-  try{
-    if(!CP[g.ma])throw Error('Mã chưa có. Các mã hiện có: '+Object.keys(CP).join(', '));
-    tinh([...GD,g]);GD.push(g);nganXep.push(g);veTatCa();
-  }catch(err){$('loi').textContent=err.message}
+document.addEventListener('change',e=>{const m=e.target.dataset.gia;if(m&&+e.target.value>0){CP.get(m).gia[4]=+e.target.value;ve()}});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const b={ArrowRight:1,ArrowLeft:-1}[e.key];if(b){man=(man+b+4)%4;morph()}});
+$('tim').oninput=e=>{
+  const v=e.target.value,kh=KH.get(v.split(' ')[0]);
+  if(kh){chon=kh.ma;man=1;e.target.value='';morph()}else if(CP.has(v.toUpperCase())){man=3;e.target.value='';morph()}
+  else $('goiy').innerHTML=tim(v).map(x=>`<option value="${x}">`).join('');
 };
-$('undo').onclick=()=>{
-  const g=nganXep.pop();
-  if(!g){$('loi').textContent='Không còn lệnh mới thêm để hoàn tác.';return}
-  GD.splice(GD.indexOf(g),1);$('loi').textContent='';veTatCa();
-};
-$('tu').onchange=$('den').onchange=veLichSu;
-$('von').oninput=$('tran').onchange=vePhanBo;
-$('xuat').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(GD)],{type:'application/json'}));
-  a.download='giao_dich.json';a.click();
-};
-$('nhap').onchange=async e=>{
-  try{
-    const ds=JSON.parse(await e.target.files[0].text());
-    if(!ds.every(g=>CP[g.ma]&&/^\d{4}-\d\d-\d\d$/.test(g.ngay)&&['mua','ban'].includes(g.loai)&&g.sl>0&&g.gia>0))throw Error();
-    tinh(ds);GD=ds;nganXep.length=0;$('loi').textContent='';veTatCa();
-  }catch{$('loi').textContent='File không hợp lệ. Hãy chọn file đã lưu từ trang này.'}
-};
-veTatCa();
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+ve();
 </script>
 </body>
 </html>
-
